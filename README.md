@@ -127,9 +127,9 @@ cargo test
 cd ..
 cargo test
 
-# Build release Ausplit.exe into ausplit-ui\dist\
+# Build release Ausplit.exe (outputs to ausplit-ui\target\release\Ausplit.exe)
 cd ausplit-ui
-.\build-release.ps1
+cargo build --release
 ```
 
 ### Backend CLI Commands (from repository root)
@@ -154,7 +154,6 @@ Ausplit/
 ├── ausplit-ui/                 # Slint desktop application (Ausplit.exe)
 │   ├── Cargo.toml
 │   ├── build.rs                # Slint compile + Windows icon/version resource
-│   ├── build-release.ps1
 │   ├── assets/                 # icon.ico, icon.png
 │   ├── ui/                     # Slint theme, components, and 6 pages
 │   └── src/                    # controller, events, tray, hotkeys, autostart, mock
@@ -177,7 +176,7 @@ Ausplit/
 
 Ausplit is **source-available, free for personal and noncommercial use** under the [PolyForm Noncommercial License 1.0.0](LICENSE) with the copyright notice kept intact.
 
-Commercial use (selling Ausplit, using it in a business, or bundling it in a paid product) requires written permission from **Panth Patel**. For commercial licensing, contact `<contact-email@example.com>`.
+Commercial use (selling Ausplit, using it in a business, or bundling it in a paid product) requires written permission from **Panth Patel**. For commercial licensing, contact `panthaptel3067@gmail.com`.
 
 See [LICENSE](LICENSE) and [ADDITIONAL-PERMISSIONS.md](ADDITIONAL-PERMISSIONS.md) for full terms.
 

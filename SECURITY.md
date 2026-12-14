@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability in Ausplit, please report it **privately** rather than opening a public GitHub issue.
 
-- **Contact**: `<contact-email@example.com>` (replace with your security contact email)
+- **Contact**: `panthaptel3067@gmail.com`
 - Please include steps to reproduce, your Windows 11 build number, and any relevant log output.
 
 ## Scope

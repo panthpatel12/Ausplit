@@ -14,7 +14,7 @@ Windows 11 per-application audio routing, volume/mute control, live setup, profi
   ```
 - **Release build** (produces `target\release\Ausplit.exe` with embedded icon & version info, no console window, and enables "Start with Windows"):
   ```powershell
-  .\build-release.ps1
+  cargo build --release
   ```
 
 ## Build, Lint & Test
