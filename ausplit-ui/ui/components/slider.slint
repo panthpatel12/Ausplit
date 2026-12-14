@@ -1,0 +1,82 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-c7jmmsfpyj9k
+
+import { Theme } from "../theme.slint";
+
+export component VolumeSlider inherits Rectangle {
+    in-out property <float> value: 50; // 0..100
+    in property <bool> muted: false;
+    callback moved(float);
+    callback released(float);
+
+    min-width: 100px;
+    horizontal-stretch: 1;
+    height: 22px;
+    background: transparent;
+
+    property <float> clamped: Math.max(0, Math.min(100, root.value));
+    property <length> fill-w: Math.max(4px, (root.width * root.clamped / 100));
+
+    // 8px track
+    Rectangle {
+        y: (parent.height - 8px) / 2;
+        width: parent.width;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.track-bg;
+    }
+
+    // Accent fill with soft glow
+    Rectangle {
+        x: 0;
+        y: (parent.height - 8px) / 2;
+        width: root.fill-w;
+        height: 8px;
+        border-radius: 4px;
+        background: root.muted ? Theme.muted : Theme.accent;
+        drop-shadow-blur: root.muted ? 0px : 8px;
+        drop-shadow-color: Theme.accent;
+        opacity: root.muted ? 0.45 : 1.0;
+
+        animate background { duration: 150ms; }
+    }
+
+    // Subtle thumb
+    Rectangle {
+        x: Math.max(0px, Math.min(parent.width - 14px, root.fill-w - 7px));
+        y: (parent.height - 14px) / 2;
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: root.muted ? Theme.muted : Theme.accent;
+        opacity: touch.has-hover || touch.pressed ? 1.0 : 0.0;
+        animate opacity { duration: 150ms; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+
+        function update-from-x(mx: length) {
+            let pct = Math.round(Math.max(0, Math.min(100, (mx / Math.max(1px, root.width)) * 100)));
+            root.value = pct;
+            root.moved(pct);
+        }
+
+        pointer-event(ev) => {
+            if (ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down) {
+                self.update-from-x(self.mouse-x);
+            } else if (ev.button == PointerEventButton.left && ev.kind == PointerEventKind.up) {
+                self.update-from-x(self.mouse-x);
+                root.released(root.value);
+            }
+        }
+
+        moved => {
+            if (self.pressed) {
+                self.update-from-x(self.mouse-x);
+            }
+        }
+    }
+}

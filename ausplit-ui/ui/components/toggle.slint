@@ -1,0 +1,41 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-wdk2cm2g73pc
+
+import { Theme } from "../theme.slint";
+
+export component Toggle inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: root.checked ? Theme.accent : Theme.toggle-off;
+    opacity: root.enabled ? 1.0 : 0.45;
+
+    animate background { duration: 150ms; easing: ease-out; }
+
+    Rectangle {
+        x: root.checked ? 21px : 3px;
+        y: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: Theme.toggle-knob;
+
+        animate x { duration: 150ms; easing: ease-out; }
+    }
+
+    TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            if (root.enabled) {
+                root.checked = !root.checked;
+                root.toggled(root.checked);
+            }
+        }
+    }
+}

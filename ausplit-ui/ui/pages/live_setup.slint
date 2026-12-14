@@ -1,0 +1,308 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-dx6kg3ah5fa3
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Badge } from "../components/badge.slint";
+import { VolumeSlider } from "../components/slider.slint";
+import { DeviceButtonItem, DevicePicker } from "../components/device_picker.slint";
+
+export struct LiveAppCardData {
+    process-name: string,
+    display-name: string,
+    volume: int,
+    muted: bool,
+    visible-buttons: [DeviceButtonItem],
+    overflow-items: [DeviceButtonItem],
+    overflow-label: string,
+    overflow-selected: bool,
+    single-device: bool,
+}
+
+export struct LiveDeviceVolumeRow {
+    id: string,
+    name: string,
+    badge-label: string,
+    badge-kind: string,
+    volume: int,
+    muted: bool,
+}
+
+export component LiveSetupPage inherits VerticalLayout {
+    in-out property <[LiveAppCardData]> apps: [];
+    in-out property <[LiveDeviceVolumeRow]> device-rows: [];
+
+    callback open-save-profile-dialog();
+    callback app-device-picked(string, string);
+    callback app-volume-moved(string, float);
+    callback app-volume-released(string, float);
+    callback app-toggle-mute(string, bool);
+    callback device-volume-moved(string, float);
+    callback device-volume-released(string, float);
+    callback device-toggle-mute(string, bool);
+
+    spacing: 14px;
+
+    // Header
+    HorizontalLayout {
+        vertical-stretch: 0;
+        height: 40px;
+        alignment: space-between;
+
+        Text {
+            text: "Live Setup";
+            font-size: Theme.font-title;
+            font-weight: 700;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            width: 144px;
+            height: 38px;
+            border-radius: Theme.radius-input;
+            background: Theme.accent;
+
+            save-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open-save-profile-dialog(); }
+            }
+            Text {
+                text: "Save as profile";
+                font-weight: 600;
+                color: Theme.primary-text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    Text {
+        vertical-stretch: 0;
+        text: "Pick where each app plays. It moves right away. Like this setup? Save it as a profile.";
+        color: Theme.muted;
+        font-size: Theme.font-base;
+    }
+
+    sv := ScrollView {
+        vertical-stretch: 1;
+        horizontal-stretch: 1;
+        content-width: sv.visible-width;
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            width: sv.visible-width;
+            spacing: 12px;
+            alignment: start;
+
+            // Section 1: Apps
+            Text {
+                text: "APPS: TAP A DEVICE TO MOVE THE APP";
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.8px;
+                color: Theme.muted;
+            }
+
+            if root.apps.length == 0: Rectangle {
+                height: 84px;
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                Text {
+                    text: "Nothing is playing right now. Start some audio and it will appear here.";
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            for app in root.apps: Rectangle {
+                height: 64px;
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+
+                    Text {
+                        width: 105px;
+                        text: app.display-name;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    DevicePicker {
+                        height: 34px;
+                        y: 15px;
+                        visible-buttons: app.visible-buttons;
+                        overflow-items: app.overflow-items;
+                        overflow-label: app.overflow-label;
+                        overflow-selected: app.overflow-selected;
+                        single-device: app.single-device;
+                        device-picked(dev-id) => {
+                            root.app-device-picked(app.process-name, dev-id);
+                        }
+                    }
+
+                    VolumeSlider {
+                        horizontal-stretch: 1;
+                        min-width: 90px;
+                        y: 21px;
+                        value: app.volume;
+                        muted: app.muted;
+                        moved(v) => {
+                            app.volume = Math.round(v);
+                            root.app-volume-moved(app.process-name, v);
+                        }
+                        released(v) => {
+                            app.volume = Math.round(v);
+                            root.app-volume-released(app.process-name, v);
+                        }
+                    }
+
+                    Text {
+                        width: 40px;
+                        text: app.volume + "%";
+                        font-size: Theme.font-base;
+                        font-weight: 600;
+                        color: Theme.text;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        width: 66px;
+                        height: 32px;
+                        y: 16px;
+                        border-radius: 8px;
+                        background: app.muted ? Theme.nav-active-bg : (am-touch.has-hover ? #1C2333 : transparent);
+                        border-width: 1px;
+                        border-color: app.muted ? Theme.accent : Theme.input-border;
+
+                        am-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.app-toggle-mute(app.process-name, !app.muted); }
+                        }
+                        Text {
+                            text: app.muted ? "Muted" : "Mute";
+                            font-size: 13px;
+                            font-weight: 500;
+                            color: app.muted ? Theme.accent : Theme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // Section 2: Device volume
+            Rectangle { height: 6px; background: transparent; }
+
+            Text {
+                text: "DEVICE VOLUME";
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.8px;
+                color: Theme.muted;
+            }
+
+            if root.device-rows.length > 0: Rectangle {
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 12px;
+
+                    for dev in root.device-rows: HorizontalLayout {
+                        height: 36px;
+                        spacing: 12px;
+
+                        HorizontalLayout {
+                            width: 240px;
+                            spacing: 8px;
+                            alignment: start;
+
+                            Text {
+                                text: dev.name;
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Badge {
+                                y: 7px;
+                                label: dev.badge-label;
+                                kind: dev.badge-kind;
+                            }
+                        }
+
+                        VolumeSlider {
+                            horizontal-stretch: 1;
+                            min-width: 160px;
+                            y: 7px;
+                            value: dev.volume;
+                            muted: dev.muted;
+                            moved(v) => {
+                                dev.volume = Math.round(v);
+                                root.device-volume-moved(dev.id, v);
+                            }
+                            released(v) => {
+                                dev.volume = Math.round(v);
+                                root.device-volume-released(dev.id, v);
+                            }
+                        }
+
+                        Text {
+                            width: 40px;
+                            text: dev.volume + "%";
+                            font-size: Theme.font-base;
+                            font-weight: 600;
+                            color: Theme.text;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            width: 66px;
+                            height: 32px;
+                            y: 2px;
+                            border-radius: 8px;
+                            background: dev.muted ? Theme.nav-active-bg : (dm-touch.has-hover ? #1C2333 : transparent);
+                            border-width: 1px;
+                            border-color: dev.muted ? Theme.accent : Theme.input-border;
+
+                            dm-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.device-toggle-mute(dev.id, !dev.muted); }
+                            }
+                            Text {
+                                text: dev.muted ? "Muted" : "Mute";
+                                font-size: 13px;
+                                font-weight: 500;
+                                color: dev.muted ? Theme.accent : Theme.text;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

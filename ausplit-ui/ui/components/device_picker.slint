@@ -1,0 +1,156 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-69d34jgjsz33
+
+import { Theme } from "../theme.slint";
+
+export struct DeviceButtonItem {
+    id: string,
+    label: string,
+    selected: bool,
+}
+
+export component DevicePicker inherits HorizontalLayout {
+    in property <[DeviceButtonItem]> visible-buttons: [];
+    in property <[DeviceButtonItem]> overflow-items: [];
+    in property <string> overflow-label: "";
+    in property <bool> overflow-selected: false;
+    in property <bool> single-device: false;
+
+    callback device-picked(string);
+
+    spacing: 8px;
+    alignment: start;
+
+    for btn in root.visible-buttons: Rectangle {
+        height: 34px;
+        min-width: 78px;
+        border-radius: 10px;
+        background: btn.selected
+            ? Theme.accent
+            : (btn-touch.has-hover ? #1C2434 : Theme.input-bg);
+        border-width: 1px;
+        border-color: btn.selected
+            ? Theme.accent
+            : (btn-touch.has-hover ? Theme.accent : Theme.input-border);
+
+        animate background { duration: 150ms; }
+        animate border-color { duration: 150ms; }
+
+        btn-touch := TouchArea {
+            mouse-cursor: root.single-device ? default : pointer;
+            clicked => {
+                if (!root.single-device) {
+                    root.device-picked(btn.id);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            Text {
+                text: btn.label;
+                font-size: 13px;
+                font-weight: btn.selected ? 600 : 500;
+                color: btn.selected ? Theme.primary-text : Theme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if root.single-device: Text {
+        text: "Connect another device to split audio.";
+        font-size: 12px;
+        color: Theme.muted;
+        vertical-alignment: center;
+    }
+
+    if root.overflow-items.length > 0: overflow-btn := Rectangle {
+        height: 34px;
+        min-width: 54px;
+        border-radius: 10px;
+        background: root.overflow-selected
+            ? Theme.accent
+            : (ov-touch.has-hover ? #1C2434 : Theme.input-bg);
+        border-width: 1px;
+        border-color: root.overflow-selected
+            ? Theme.accent
+            : (ov-touch.has-hover ? Theme.accent : Theme.input-border);
+
+        animate background { duration: 150ms; }
+        animate border-color { duration: 150ms; }
+
+        ov-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { ov-popup.show(); }
+        }
+
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 6px;
+            Text {
+                text: root.overflow-label;
+                font-size: 13px;
+                font-weight: root.overflow-selected ? 600 : 500;
+                color: root.overflow-selected ? Theme.primary-text : Theme.text;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "v";
+                font-size: 10px;
+                font-weight: 700;
+                color: root.overflow-selected ? Theme.primary-text : Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+
+        ov-popup := PopupWindow {
+            x: 0px;
+            y: overflow-btn.height + 4px;
+            width: 230px;
+
+            Rectangle {
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.input-border;
+                border-radius: Theme.radius-input;
+
+                VerticalLayout {
+                    padding: 4px;
+                    spacing: 2px;
+
+                    for item in root.overflow-items: Rectangle {
+                        height: 34px;
+                        border-radius: 7px;
+                        background: item-touch.has-hover ? Theme.nav-active-bg : transparent;
+
+                        item-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.device-picked(item.id);
+                                ov-popup.close();
+                            }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            Text {
+                                text: item.label;
+                                font-size: Theme.font-base;
+                                color: item.selected ? Theme.accent : Theme.text;
+                                font-weight: item.selected ? 600 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

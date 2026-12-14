@@ -1,0 +1,26 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-q35ps6bf7493
+
+import { Theme } from "../theme.slint";
+
+export component LevelMeter inherits Rectangle {
+    in property <float> level: 0.0; // 0.0..1.0
+
+    height: 6px;
+    border-radius: 3px;
+    background: Theme.track-bg;
+    clip: true;
+
+    property <float> clamped: Math.max(0.0, Math.min(1.0, root.level));
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width * root.clamped;
+        height: parent.height;
+        border-radius: 3px;
+        background: @linear-gradient(90deg, Theme.accent 0%, Theme.meter-end 100%);
+    }
+}

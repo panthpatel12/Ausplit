@@ -1,0 +1,102 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-dmd9jb4tw3k8
+
+import { Theme } from "../theme.slint";
+
+export component DeviceDropdown inherits Rectangle {
+    in property <[string]> items: [];
+    in-out property <int> current-index: 0;
+    in property <string> prefix: "";
+    in property <string> placeholder: "Select device";
+    callback selected(int);
+
+    height: 38px;
+    background: Theme.input-bg;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.accent : Theme.input-border;
+    border-radius: Theme.radius-input;
+
+    animate border-color { duration: 150ms; }
+
+    property <string> display-text: (root.current-index >= 0 && root.current-index < root.items.length)
+        ? (root.prefix + root.items[root.current-index])
+        : root.placeholder;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if (root.items.length > 0) {
+                popup.show();
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        alignment: space-between;
+
+        Text {
+            text: root.display-text;
+            font-size: Theme.font-base;
+            color: Theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Text {
+            text: "v";
+            font-size: 11px;
+            font-weight: 600;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: root.width;
+
+        Rectangle {
+            background: Theme.card;
+            border-width: 1px;
+            border-color: Theme.input-border;
+            border-radius: Theme.radius-input;
+
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+
+                for item[idx] in root.items: Rectangle {
+                    height: 34px;
+                    border-radius: 7px;
+                    background: item-touch.has-hover ? Theme.nav-active-bg : transparent;
+
+                    item-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.current-index = idx;
+                            root.selected(idx);
+                            popup.close();
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        Text {
+                            text: item;
+                            font-size: Theme.font-base;
+                            color: idx == root.current-index ? Theme.accent : Theme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

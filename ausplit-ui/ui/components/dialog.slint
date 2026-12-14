@@ -1,0 +1,106 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-aw95nqbjp2dc
+
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component NameDialog inherits Rectangle {
+    in property <string> title: "Save Profile";
+    in property <string> placeholder: "Profile name";
+    in property <string> confirm-label: "Save";
+    in-out property <string> text-value: "";
+    callback confirmed(string);
+    callback cancelled();
+
+    background: #00000099;
+
+    TouchArea {
+        // Absorb clicks behind modal
+    }
+
+    Rectangle {
+        width: 380px;
+        height: 190px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-card;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 16px;
+
+            Text {
+                text: root.title;
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+
+            Rectangle {
+                height: 38px;
+                background: Theme.input-bg;
+                border-width: 1px;
+                border-color: Theme.input-border;
+                border-radius: Theme.radius-input;
+
+                LineEdit {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text <=> root.text-value;
+                    placeholder-text: root.placeholder;
+                    font-size: Theme.font-base;
+                }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 10px;
+
+                Rectangle {
+                    width: 84px;
+                    height: 36px;
+                    border-radius: Theme.radius-input;
+                    border-width: 1px;
+                    border-color: Theme.input-border;
+                    background: cancel-touch.has-hover ? #1C2333 : transparent;
+
+                    cancel-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.cancelled(); }
+                    }
+                    Text {
+                        text: "Cancel";
+                        color: Theme.text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: 84px;
+                    height: 36px;
+                    border-radius: Theme.radius-input;
+                    background: Theme.accent;
+
+                    ok-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.confirmed(root.text-value); }
+                    }
+                    Text {
+                        text: root.confirm-label;
+                        font-weight: 600;
+                        color: Theme.primary-text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

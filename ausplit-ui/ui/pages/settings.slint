@@ -1,0 +1,468 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-v8x6g4vyyer2
+
+import { AboutSlint, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Toggle } from "../components/toggle.slint";
+
+export component SettingsPage inherits VerticalLayout {
+    in-out property <bool> start-with-windows: false;
+    in property <bool> autostart-supported: true;
+    in property <string> autostart-note: "";
+    in-out property <bool> minimize-to-tray: true;
+    in-out property <bool> show-level-meters: true;
+    in-out property <bool> restore-on-exit: true;
+    in-out property <int> accent-index: 0; // 0=Cyan, 1=Purple, 2=Green, 3=Orange
+    in-out property <string> hotkey-mute-music: "Ctrl + Alt + M";
+    in-out property <string> hotkey-next-profile: "Ctrl + Alt + P";
+    in property <string> routing-status: "Unknown";
+    in property <string> backend-status: "Running";
+    in property <bool> backend-healthy: true;
+    in property <string> app-version: "1.0.0";
+
+    callback toggle-autostart(bool);
+    callback toggle-minimize-to-tray(bool);
+    callback toggle-show-meters(bool);
+    callback toggle-restore-on-exit(bool);
+    callback select-accent(int);
+    callback update-hotkeys(string, string);
+    callback request-reset-all();
+    callback request-restore-device-volumes();
+
+    spacing: 16px;
+
+    Text {
+        vertical-stretch: 0;
+        text: "Settings";
+        font-size: Theme.font-title;
+        font-weight: 700;
+        color: Theme.text;
+    }
+
+    sv := ScrollView {
+        vertical-stretch: 1;
+        horizontal-stretch: 1;
+        content-width: sv.visible-width;
+        content-height: slist.preferred-height;
+
+        slist := VerticalLayout {
+            width: sv.visible-width;
+            spacing: 16px;
+            alignment: start;
+
+            // Card 1: General toggles
+            Rectangle {
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 16px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text {
+                                text: "Start with Windows";
+                                color: Theme.text;
+                                font-size: Theme.font-base;
+                            }
+                            if root.autostart-note != "": Text {
+                                text: root.autostart-note;
+                                color: Theme.muted;
+                                font-size: 12px;
+                            }
+                        }
+                        Toggle {
+                            checked <=> root.start-with-windows;
+                            enabled: root.autostart-supported;
+                            toggled(v) => { root.toggle-autostart(v); }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Minimize to tray on close";
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        Toggle {
+                            checked <=> root.minimize-to-tray;
+                            toggled(v) => { root.toggle-minimize-to-tray(v); }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Show level meters";
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        Toggle {
+                            checked <=> root.show-level-meters;
+                            toggled(v) => { root.toggle-show-meters(v); }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Restore audio settings on exit";
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        Toggle {
+                            checked <=> root.restore-on-exit;
+                            toggled(v) => { root.toggle-restore-on-exit(v); }
+                        }
+                    }
+                }
+            }
+
+            // Card 2: Accent color
+            Rectangle {
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "Accent color";
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+
+                        for preset[idx] in [
+                            Theme.accent-cyan,
+                            Theme.accent-purple,
+                            Theme.accent-green,
+                            Theme.accent-orange,
+                        ]: Rectangle {
+                            width: 34px;
+                            height: 34px;
+                            border-radius: 17px;
+                            background: root.accent-index == idx ? Theme.text : transparent;
+
+                            Rectangle {
+                                x: 3px;
+                                y: 3px;
+                                width: 28px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: preset;
+                            }
+
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.accent-index = idx;
+                                    root.select-accent(idx);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Card 3: Hotkeys
+            Rectangle {
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 14px;
+
+                    Text {
+                        text: "Hotkeys";
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Mute music";
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            width: 180px;
+                            height: 36px;
+                            background: Theme.input-bg;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            border-radius: Theme.radius-input;
+
+                            LineEdit {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                height: parent.height;
+                                text <=> root.hotkey-mute-music;
+                                accepted(val) => {
+                                    root.update-hotkeys(val, root.hotkey-next-profile);
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Next profile";
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            width: 180px;
+                            height: 36px;
+                            background: Theme.input-bg;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            border-radius: Theme.radius-input;
+
+                            LineEdit {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                height: parent.height;
+                                text <=> root.hotkey-next-profile;
+                                accepted(val) => {
+                                    root.update-hotkeys(root.hotkey-mute-music, val);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Card 4: Diagnostics + Reset All
+            Rectangle {
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "Diagnostics";
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: "Routing available"; color: Theme.text; }
+                        Text {
+                            text: root.routing-status;
+                            font-weight: 600;
+                            color: root.routing-status == "Yes" ? Theme.active-green
+                                 : root.routing-status == "No"  ? Theme.error-red
+                                 : Theme.muted;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: "Audio backend"; color: Theme.text; }
+                        Text {
+                            text: root.backend-status;
+                            font-weight: 600;
+                            color: root.backend-healthy ? Theme.active-green : Theme.error-red;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-top: 6px;
+                        spacing: 12px;
+                        alignment: start;
+
+                        Rectangle {
+                            width: 184px;
+                            height: 36px;
+                            border-radius: Theme.radius-input;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            background: rst-touch.has-hover ? Theme.error-bg : transparent;
+
+                            rst-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.request-reset-all(); }
+                            }
+                            Text {
+                                text: "Reset all apps to default";
+                                color: rst-touch.has-hover ? Theme.error-red : Theme.text;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle {
+                            width: 184px;
+                            height: 36px;
+                            border-radius: Theme.radius-input;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            background: rdv-touch.has-hover ? #1C2333 : transparent;
+
+                            rdv-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.request-restore-device-volumes(); }
+                            }
+                            Text {
+                                text: "Restore device volumes";
+                                color: Theme.text;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Card 5: About
+            Rectangle {
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 10px;
+
+                    Text {
+                        text: "About";
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: "Ausplit v" + root.app-version;
+                            font-weight: 600;
+                            color: Theme.text;
+                        }
+                        Text {
+                            text: "Created by Panth Patel (github.com/panthpatel12)";
+                            color: Theme.muted;
+                        }
+                    }
+
+                    Text {
+                        text: "License: PolyForm Noncommercial 1.0.0 (free for personal and noncommercial use)";
+                        color: Theme.muted;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+
+                    AboutSlint {
+                        height: 64px;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ausplit-canary: ausplit-3s4mbwkdh688
+export component ConfirmDialog inherits Rectangle {
+    in property <string> title: "Confirm";
+    in property <string> message: "";
+    in property <string> confirm-label: "Reset";
+    callback confirmed();
+    callback cancelled();
+
+    background: #00000099;
+    TouchArea {}
+
+    Rectangle {
+        width: 400px;
+        height: 175px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-card;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+
+            Text {
+                text: root.title;
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+            Text {
+                text: root.message;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 10px;
+
+                Rectangle {
+                    width: 84px;
+                    height: 36px;
+                    border-radius: Theme.radius-input;
+                    border-width: 1px;
+                    border-color: Theme.input-border;
+                    background: ctouch.has-hover ? #1C2333 : transparent;
+                    ctouch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.cancelled(); }
+                    }
+                    Text {
+                        text: "Cancel";
+                        color: Theme.text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: 84px;
+                    height: 36px;
+                    border-radius: Theme.radius-input;
+                    background: Theme.accent;
+                    ok-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.confirmed(); }
+                    }
+                    Text {
+                        text: root.confirm-label;
+                        font-weight: 600;
+                        color: Theme.primary-text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,127 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-x5rnmajms7c8
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppCard, AppCardData } from "../components/app_card.slint";
+import { DeviceDropdown } from "../components/device_dropdown.slint";
+
+export component MiniMixerWindow inherits Window {
+    title: "Ausplit";
+    icon: root.app-icon;
+    in property <image> app-icon;
+    width: 360px;
+    height: 480px;
+    no-frame: false;
+    always-on-top: true;
+    background: Theme.bg;
+    default-font-family: Theme.font-family;
+    default-font-size: Theme.font-base;
+
+    in-out property <[AppCardData]> apps: [];
+    in-out property <[string]> active-device-names: [];
+    in-out property <[string]> profile-names: [];
+    in-out property <int> selected-profile-index: 0;
+    in-out property <bool> show-meters: true;
+    in-out property <bool> is-open: false;
+
+    callback close-requested();
+    callback poll-meters();
+    callback apply-profile(int);
+    callback volume-moved(string, float);
+    callback volume-released(string, float);
+    callback toggle-mute(string, bool);
+    callback device-selected(string, int);
+
+    meter-timer := Timer {
+        interval: 50ms;
+        running: root.is-open && root.show-meters;
+        triggered => { root.poll-meters(); }
+    }
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.close-requested();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            padding: 14px;
+            spacing: 12px;
+
+            // Top bar: Ausplit + Profile dropdown
+            HorizontalLayout {
+                height: 38px;
+                alignment: space-between;
+
+                Text {
+                    text: "Ausplit";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: Theme.accent;
+                    vertical-alignment: center;
+                }
+
+                DeviceDropdown {
+                    width: 155px;
+                    height: 36px;
+                    items: root.profile-names;
+                    current-index: root.selected-profile-index;
+                    selected(idx) => {
+                        root.selected-profile-index = idx;
+                        root.apply-profile(idx);
+                    }
+                }
+            }
+
+            if root.apps.length == 0: VerticalLayout {
+                vertical-stretch: 1;
+                Rectangle {
+                    height: 100px;
+                    background: Theme.card;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    border-radius: Theme.radius-card;
+                    Text {
+                        text: "No active audio apps";
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+
+            if root.apps.length > 0: sv := ScrollView {
+                vertical-stretch: 1;
+                horizontal-stretch: 1;
+                content-width: sv.visible-width;
+                content-height: mlist.preferred-height;
+
+                mlist := VerticalLayout {
+                    width: sv.visible-width;
+                    spacing: 12px;
+                    alignment: start;
+
+                    for app in root.apps: AppCard {
+                        data: app;
+                        device-names: root.active-device-names;
+                        show-meter: root.show-meters;
+                        compact: true;
+                        volume-moved(p, v) => { root.volume-moved(p, v); }
+                        volume-released(p, v) => { root.volume-released(p, v); }
+                        toggle-mute(p, m) => { root.toggle-mute(p, m); }
+                        device-selected(p, idx) => { root.device-selected(p, idx); }
+                    }
+                }
+            }
+        }
+    }
+}

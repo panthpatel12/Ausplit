@@ -1,0 +1,47 @@
+# Ausplit - Copyright (c) 2026 Panth Patel
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# https://github.com/panthpatel12/Ausplit
+# ausplit-canary: ausplit-wr8hx68b5wky
+
+[package]
+name = "ausplit-ui"
+version = "1.0.0"
+edition = "2021"
+authors = ["Panth Patel"]
+license = "PolyForm-Noncommercial-1.0.0"
+repository = "https://github.com/panthpatel12/Ausplit"
+readme = "../README.md"
+keywords = ["windows", "audio", "slint", "routing", "mixer"]
+publish = false
+description = "Windows 11 per-application audio routing desktop app"
+
+[[bin]]
+name = "Ausplit"
+path = "src/main.rs"
+
+[dependencies]
+ausplit = { path = ".." }
+crossbeam-channel = "0.5"
+env_logger = "0.11"
+global-hotkey = "0.11"
+log = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+single-instance = "0.3"
+slint = "1.19"
+tray-icon = "0.28"
+uuid = { version = "1.29", features = ["v4"] }
+windows-sys = { version = "0.101", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Console"] }
+winreg = "0.56"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

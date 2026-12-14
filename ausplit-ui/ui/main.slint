@@ -1,0 +1,426 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-wg3wuwqy8ysp
+
+import { Theme } from "theme.slint";
+import { NavItem } from "components/nav_item.slint";
+import { AppCardData } from "components/app_card.slint";
+import { NameDialog } from "components/dialog.slint";
+import { MixerPage } from "pages/mixer.slint";
+import { DeviceButtonItem } from "components/device_picker.slint";
+import { LiveAppCardData, LiveDeviceVolumeRow, LiveSetupPage } from "pages/live_setup.slint";
+import { DeviceCardData, DevicesPage } from "pages/devices.slint";
+import { ProfileRowData, ProfilesPage } from "pages/profiles.slint";
+import { AddRuleDialog, RuleRowData, RulesPage } from "pages/rules.slint";
+import { ConfirmDialog, SettingsPage } from "pages/settings.slint";
+import { MiniMixerWindow } from "pages/mini_mixer.slint";
+
+export { Theme, AppCardData, DeviceButtonItem, DeviceCardData, LiveAppCardData, LiveDeviceVolumeRow, ProfileRowData, RuleRowData, MiniMixerWindow }
+
+export component MainWindow inherits Window {
+    title: "Ausplit";
+    icon: root.app-icon;
+    in property <image> app-icon;
+    preferred-width: 1100px;
+    preferred-height: 720px;
+    min-width: 900px;
+    min-height: 600px;
+    background: Theme.bg;
+    default-font-family: Theme.font-family;
+    default-font-size: Theme.font-base;
+
+    // 0 = Live Setup, 1 = Mixer, 2 = Devices, 3 = Profiles, 4 = Auto-Rules, 5 = Settings
+    in-out property <int> active-page: 0;
+    in property <string> backend-mode-label: "Windows";
+    in-out property <bool> show-level-meters: true;
+    in-out property <bool> window-minimized: false;
+
+    // Mixer properties
+    in-out property <[AppCardData]> mixer-apps: [];
+    in-out property <[string]> active-device-names: [];
+    in-out property <[string]> profile-names: [];
+    in-out property <int> selected-profile-index: 0;
+    in-out property <string> mixer-search: "";
+
+    // Live Setup properties
+    in-out property <[LiveAppCardData]> live-apps: [];
+    in-out property <[LiveDeviceVolumeRow]> live-device-rows: [];
+
+    // Devices properties
+    in-out property <[DeviceCardData]> devices-list: [];
+
+    // Profiles properties
+    in-out property <int> profiles-editor-index: 0;
+    in-out property <string> selected-profile-name: "";
+    in-out property <[ProfileRowData]> profile-rows: [];
+    in-out property <int> name-dialog-mode: 0; // 0=none, 1=save-current, 2=new-profile, 3=rename-profile, 4=add-profile-row
+
+    // Auto-Rules properties
+    in-out property <[RuleRowData]> rules-list: [];
+    in-out property <[string]> running-process-names: [];
+    in-out property <bool> add-rule-dialog-open: false;
+    in-out property <string> add-rule-process-text: "";
+    in-out property <int> add-rule-device-index: 0;
+
+    // Settings & Diagnostics properties
+    in-out property <bool> start-with-windows: false;
+    in-out property <bool> autostart-supported: true;
+    in-out property <string> autostart-note: "";
+    in-out property <bool> minimize-to-tray: true;
+    in-out property <bool> restore-on-exit: true;
+    in-out property <int> accent-index: 0;
+    in-out property <string> hotkey-mute-music: "Ctrl + Alt + M";
+    in-out property <string> hotkey-next-profile: "Ctrl + Alt + P";
+    in-out property <string> routing-status: "Unknown";
+    in-out property <string> backend-status: "Running";
+    in-out property <bool> backend-healthy: true;
+    in property <string> app-version: "1.0.0";
+    in-out property <bool> confirm-reset-open: false;
+    in-out property <bool> confirm-restore-devices-open: false;
+
+    // Modal & Toast state
+    in-out property <string> save-profile-name: "";
+    in-out property <string> toast-text: "";
+    in-out property <bool> toast-is-error: false;
+
+    // Callbacks to Controller
+    callback poll-meters();
+    callback poll-device-volumes();
+    callback device-volume-moved(string, float);
+    callback device-volume-released(string, float);
+    callback device-toggle-mute(string, bool);
+    callback restore-device-volumes-confirmed();
+    callback apply-profile(int);
+    callback save-current-as-profile(string);
+    callback mixer-search-changed(string);
+    callback app-volume-moved(string, float);
+    callback app-volume-released(string, float);
+    callback app-toggle-mute(string, bool);
+    callback app-device-selected(string, int);
+    callback app-device-picked(string, string);
+
+    // Profiles callbacks
+    callback select-profile-editor(int);
+    callback create-new-profile(string);
+    callback rename-profile(int, string);
+    callback duplicate-profile(int);
+    callback delete-profile(int);
+    callback add-profile-row(int, string);
+    callback remove-profile-row(int, int);
+    callback profile-row-device-changed(int, int, int);
+    callback profile-row-volume-changed(int, int, int);
+    callback profile-row-toggle-mute(int, int, bool);
+
+    // Auto-Rules callbacks
+    callback add-rule(string, int);
+    callback rule-device-changed(string, int);
+    callback rule-toggled(string, bool);
+    callback rule-deleted(string);
+
+    // Settings callbacks
+    callback toggle-autostart(bool);
+    callback toggle-minimize-to-tray(bool);
+    callback toggle-show-meters(bool);
+    callback toggle-restore-on-exit(bool);
+    callback select-accent(int);
+    callback update-hotkeys(string, string);
+    callback reset-all-apps-confirmed();
+
+    // 20 Hz meter timer (only active on Mixer when meters enabled and window visible)
+    meter-timer := Timer {
+        interval: 50ms;
+        running: root.active-page == 1 && root.show-level-meters && !root.window-minimized;
+        triggered => { root.poll-meters(); }
+    }
+
+    // 1 Hz device volume polling (only active on Live Setup or Devices when window visible)
+    device-vol-timer := Timer {
+        interval: 1000ms;
+        running: (root.active-page == 0 || root.active-page == 2) && !root.window-minimized;
+        triggered => { root.poll-device-volumes(); }
+    }
+
+    HorizontalLayout {
+        // Left Sidebar (200px)
+        Rectangle {
+            width: Theme.sidebar-width;
+            background: Theme.sidebar;
+
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                height: 100%;
+                background: Theme.border;
+            }
+
+            VerticalLayout {
+                padding-top: 24px;
+                padding-left: 14px;
+                padding-right: 15px;
+                padding-bottom: 16px;
+                spacing: 6px;
+                alignment: start;
+
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-bottom: 18px;
+                    Text {
+                        text: "Ausplit";
+                        font-size: 22px;
+                        font-weight: 700;
+                        color: Theme.accent;
+                    }
+                }
+
+                NavItem {
+                    label: "Live Setup";
+                    active: root.active-page == 0;
+                    clicked => { root.active-page = 0; }
+                }
+                NavItem {
+                    label: "Mixer";
+                    active: root.active-page == 1;
+                    clicked => { root.active-page = 1; }
+                }
+                NavItem {
+                    label: "Devices";
+                    active: root.active-page == 2;
+                    clicked => { root.active-page = 2; }
+                }
+                NavItem {
+                    label: "Profiles";
+                    active: root.active-page == 3;
+                    clicked => { root.active-page = 3; }
+                }
+                NavItem {
+                    label: "Auto-Rules";
+                    active: root.active-page == 4;
+                    clicked => { root.active-page = 4; }
+                }
+                NavItem {
+                    label: "Settings";
+                    active: root.active-page == 5;
+                    clicked => { root.active-page = 5; }
+                }
+            }
+        }
+
+        // Main Content Area
+        Rectangle {
+            horizontal-stretch: 1;
+            vertical-stretch: 1;
+            background: Theme.bg;
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding-top: Theme.content-pad-v;
+                padding-bottom: Theme.content-pad-v;
+                padding-left: Theme.content-pad-h;
+                padding-right: Theme.content-pad-h;
+
+                if root.active-page == 0: LiveSetupPage {
+                    vertical-stretch: 1;
+                    apps <=> root.live-apps;
+                    device-rows <=> root.live-device-rows;
+                    open-save-profile-dialog => {
+                        root.save-profile-name = "";
+                        root.name-dialog-mode = 1;
+                    }
+                    app-device-picked(p, dev-id) => { root.app-device-picked(p, dev-id); }
+                    app-volume-moved(p, v) => { root.app-volume-moved(p, v); }
+                    app-volume-released(p, v) => { root.app-volume-released(p, v); }
+                    app-toggle-mute(p, m) => { root.app-toggle-mute(p, m); }
+                    device-volume-moved(id, v) => { root.device-volume-moved(id, v); }
+                    device-volume-released(id, v) => { root.device-volume-released(id, v); }
+                    device-toggle-mute(id, m) => { root.device-toggle-mute(id, m); }
+                }
+
+                if root.active-page == 1: MixerPage {
+                    vertical-stretch: 1;
+                    apps: root.mixer-apps;
+                    active-device-names: root.active-device-names;
+                    profile-names: root.profile-names;
+                    selected-profile-index <=> root.selected-profile-index;
+                    search-text <=> root.mixer-search;
+                    show-meters: root.show-level-meters;
+                    apply-profile(idx) => { root.apply-profile(idx); }
+                    open-save-profile-dialog => {
+                        root.save-profile-name = "";
+                        root.name-dialog-mode = 1;
+                    }
+                    search-changed(q) => { root.mixer-search-changed(q); }
+                    volume-moved(p, v) => { root.app-volume-moved(p, v); }
+                    volume-released(p, v) => { root.app-volume-released(p, v); }
+                    toggle-mute(p, m) => { root.app-toggle-mute(p, m); }
+                    device-selected(p, idx) => { root.app-device-selected(p, idx); }
+                }
+
+                if root.active-page == 2: DevicesPage {
+                    vertical-stretch: 1;
+                    devices <=> root.devices-list;
+                    device-volume-moved(id, v) => { root.device-volume-moved(id, v); }
+                    device-volume-released(id, v) => { root.device-volume-released(id, v); }
+                    device-toggle-mute(id, m) => { root.device-toggle-mute(id, m); }
+                }
+
+                if root.active-page == 3: ProfilesPage {
+                    vertical-stretch: 1;
+                    profile-names: root.profile-names;
+                    selected-profile-index <=> root.profiles-editor-index;
+                    selected-profile-name: root.selected-profile-name;
+                    rows: root.profile-rows;
+                    active-device-names: root.active-device-names;
+                    select-profile(idx) => { root.select-profile-editor(idx); }
+                    new-profile => {
+                        root.save-profile-name = "";
+                        root.name-dialog-mode = 2;
+                    }
+                    apply-profile(idx) => { root.apply-profile(idx); }
+                    duplicate-profile(idx) => { root.duplicate-profile(idx); }
+                    rename-profile(idx) => {
+                        root.save-profile-name = root.selected-profile-name;
+                        root.name-dialog-mode = 3;
+                    }
+                    delete-profile(idx) => { root.delete-profile(idx); }
+                    add-row => {
+                        root.save-profile-name = "";
+                        root.name-dialog-mode = 4;
+                    }
+                    remove-row(ridx) => { root.remove-profile-row(root.profiles-editor-index, ridx); }
+                    row-device-changed(ridx, didx) => { root.profile-row-device-changed(root.profiles-editor-index, ridx, didx); }
+                    row-volume-changed(ridx, vol) => { root.profile-row-volume-changed(root.profiles-editor-index, ridx, vol); }
+                    row-toggle-mute(ridx, m) => { root.profile-row-toggle-mute(root.profiles-editor-index, ridx, m); }
+                }
+
+                if root.active-page == 4: RulesPage {
+                    vertical-stretch: 1;
+                    rules: root.rules-list;
+                    active-device-names: root.active-device-names;
+                    open-add-rule => {
+                        root.add-rule-process-text = "";
+                        root.add-rule-device-index = 0;
+                        root.add-rule-dialog-open = true;
+                    }
+                    rule-device-changed(id, didx) => { root.rule-device-changed(id, didx); }
+                    rule-toggled(id, en) => { root.rule-toggled(id, en); }
+                    rule-deleted(id) => { root.rule-deleted(id); }
+                }
+
+                if root.active-page == 5: SettingsPage {
+                    vertical-stretch: 1;
+                    start-with-windows <=> root.start-with-windows;
+                    autostart-supported: root.autostart-supported;
+                    autostart-note: root.autostart-note;
+                    minimize-to-tray <=> root.minimize-to-tray;
+                    show-level-meters <=> root.show-level-meters;
+                    restore-on-exit <=> root.restore-on-exit;
+                    accent-index <=> root.accent-index;
+                    hotkey-mute-music <=> root.hotkey-mute-music;
+                    hotkey-next-profile <=> root.hotkey-next-profile;
+                    routing-status: root.routing-status;
+                    backend-status: root.backend-status;
+                    backend-healthy: root.backend-healthy;
+                    app-version: root.app-version;
+                    toggle-autostart(v) => { root.toggle-autostart(v); }
+                    toggle-minimize-to-tray(v) => { root.toggle-minimize-to-tray(v); }
+                    toggle-show-meters(v) => { root.toggle-show-meters(v); }
+                    toggle-restore-on-exit(v) => { root.toggle-restore-on-exit(v); }
+                    select-accent(idx) => { root.select-accent(idx); }
+                    update-hotkeys(m, n) => { root.update-hotkeys(m, n); }
+                    request-reset-all => { root.confirm-reset-open = true; }
+                    request-restore-device-volumes => { root.confirm-restore-devices-open = true; }
+                }
+            }
+        }
+    }
+
+    // Modal Dialogs
+    if root.name-dialog-mode > 0: NameDialog {
+        title: root.name-dialog-mode == 1 ? "Save current as profile"
+             : root.name-dialog-mode == 2 ? "New profile"
+             : root.name-dialog-mode == 3 ? "Rename profile"
+             : "Add app to profile";
+        placeholder: root.name-dialog-mode == 4 ? "Process name (e.g. chrome.exe)" : "Profile name";
+        confirm-label: root.name-dialog-mode == 3 ? "Rename" : "Save";
+        text-value <=> root.save-profile-name;
+        confirmed(val) => {
+            let mode = root.name-dialog-mode;
+            root.name-dialog-mode = 0;
+            if (mode == 1) {
+                root.save-current-as-profile(val);
+            } else if (mode == 2) {
+                root.create-new-profile(val);
+            } else if (mode == 3) {
+                root.rename-profile(root.profiles-editor-index, val);
+            } else if (mode == 4) {
+                root.add-profile-row(root.profiles-editor-index, val);
+            }
+        }
+        cancelled => {
+            root.name-dialog-mode = 0;
+        }
+    }
+
+    if root.add-rule-dialog-open: AddRuleDialog {
+        running-apps: root.running-process-names;
+        active-device-names: root.active-device-names;
+        process-text <=> root.add-rule-process-text;
+        selected-device-index <=> root.add-rule-device-index;
+        confirmed(proc, didx) => {
+            root.add-rule-dialog-open = false;
+            root.add-rule(proc, didx);
+        }
+        cancelled => {
+            root.add-rule-dialog-open = false;
+        }
+    }
+
+    if root.confirm-reset-open: ConfirmDialog {
+        title: "Reset all apps to default";
+        message: "Reset per-app output routing for all running apps back to the Windows default device? System default device and master volume are not changed.";
+        confirm-label: "Reset";
+        confirmed => {
+            root.confirm-reset-open = false;
+            root.reset-all-apps-confirmed();
+        }
+        cancelled => {
+            root.confirm-reset-open = false;
+        }
+    }
+
+    if root.confirm-restore-devices-open: ConfirmDialog {
+        title: "Restore device volumes";
+        message: "Restore master volume and mute for all devices changed during this session back to their original values?";
+        confirm-label: "Restore";
+        confirmed => {
+            root.confirm-restore-devices-open = false;
+            root.restore-device-volumes-confirmed();
+        }
+        cancelled => {
+            root.confirm-restore-devices-open = false;
+        }
+    }
+
+    // Toast overlay
+    if root.toast-text != "": Rectangle {
+        x: parent.width - self.width - 24px;
+        y: parent.height - self.height - 24px;
+        width: 340px;
+        height: 44px;
+        border-radius: Theme.radius-input;
+        background: root.toast-is-error ? Theme.error-bg : Theme.card;
+        border-width: 1px;
+        border-color: root.toast-is-error ? Theme.error-red : Theme.accent;
+
+        Text {
+            x: 14px;
+            width: parent.width - 28px;
+            text: root.toast-text;
+            color: root.toast-is-error ? Theme.error-red : Theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

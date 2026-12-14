@@ -1,0 +1,39 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-mjryjzcu97jr
+
+import { Theme } from "../theme.slint";
+
+export component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 40px;
+    border-radius: Theme.radius-input;
+    background: root.active ? Theme.nav-active-bg : (touch.has-hover ? #131926 : transparent);
+
+    animate background { duration: 150ms; easing: ease-out; }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        alignment: start;
+
+        Text {
+            text: root.label;
+            font-size: Theme.font-base;
+            font-weight: root.active ? 600 : 400;
+            color: root.active ? Theme.accent : (touch.has-hover ? Theme.text : Theme.muted);
+            vertical-alignment: center;
+
+            animate color { duration: 150ms; easing: ease-out; }
+        }
+    }
+}

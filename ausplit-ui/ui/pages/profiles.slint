@@ -1,0 +1,380 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-unupzsj3rey5
+
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { DeviceDropdown } from "../components/device_dropdown.slint";
+
+export struct ProfileRowData {
+    process-name: string,
+    device-index: int,
+    volume: int,
+    muted: bool,
+}
+
+export component ProfilesPage inherits VerticalLayout {
+    in property <[string]> profile-names: [];
+    in-out property <int> selected-profile-index: 0;
+    in property <string> selected-profile-name: "";
+    in property <[ProfileRowData]> rows: [];
+    in property <[string]> active-device-names: [];
+
+    callback select-profile(int);
+    callback new-profile();
+    callback apply-profile(int);
+    callback duplicate-profile(int);
+    callback rename-profile(int);
+    callback delete-profile(int);
+    callback add-row();
+    callback remove-row(int);
+    callback row-device-changed(int, int);
+    callback row-volume-changed(int, int);
+    callback row-toggle-mute(int, bool);
+
+    spacing: 16px;
+
+    // Header
+    HorizontalLayout {
+        vertical-stretch: 0;
+        height: 40px;
+        alignment: space-between;
+
+        Text {
+            text: "Profiles";
+            font-size: Theme.font-title;
+            font-weight: 700;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            width: 118px;
+            height: 38px;
+            border-radius: Theme.radius-input;
+            background: Theme.accent;
+
+            new-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.new-profile(); }
+            }
+            Text {
+                text: "New profile";
+                font-weight: 600;
+                color: Theme.primary-text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // Two-pane layout
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 16px;
+
+        // Left pane: Profile list
+        Rectangle {
+            width: 220px;
+            vertical-stretch: 1;
+            background: Theme.card;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.radius-card;
+
+            psv := ScrollView {
+                width: parent.width;
+                height: parent.height;
+                content-width: psv.visible-width;
+                content-height: plist.preferred-height;
+
+                plist := VerticalLayout {
+                    width: psv.visible-width;
+                    padding: 12px;
+                    spacing: 6px;
+                    alignment: start;
+
+                    for pname[idx] in root.profile-names: Rectangle {
+                        height: 40px;
+                        border-radius: Theme.radius-input;
+                        background: idx == root.selected-profile-index
+                            ? Theme.nav-active-bg
+                            : (ptouch.has-hover ? #1A2130 : transparent);
+
+                        animate background { duration: 150ms; }
+
+                        ptouch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.selected-profile-index = idx;
+                                root.select-profile(idx);
+                            }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            Text {
+                                text: pname;
+                                font-weight: idx == root.selected-profile-index ? 600 : 400;
+                                color: idx == root.selected-profile-index ? Theme.accent : Theme.text;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Right pane: Profile editor
+        Rectangle {
+            horizontal-stretch: 1;
+            background: Theme.card;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.radius-card;
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                alignment: start;
+
+                // Editor header
+                HorizontalLayout {
+                    height: 38px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: root.selected-profile-name;
+                            font-size: 20px;
+                            font-weight: 700;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            width: 72px;
+                            height: 30px;
+                            y: 4px;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            background: ren-touch.has-hover ? #1C2333 : transparent;
+                            ren-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.rename-profile(root.selected-profile-index); }
+                            }
+                            Text {
+                                text: "Rename";
+                                font-size: 12px;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        Rectangle {
+                            width: 72px;
+                            height: 36px;
+                            border-radius: Theme.radius-input;
+                            background: Theme.accent;
+                            ap-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.apply-profile(root.selected-profile-index); }
+                            }
+                            Text {
+                                text: "Apply";
+                                font-weight: 600;
+                                color: Theme.primary-text;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle {
+                            width: 88px;
+                            height: 36px;
+                            border-radius: Theme.radius-input;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            background: dup-touch.has-hover ? #1C2333 : transparent;
+                            dup-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.duplicate-profile(root.selected-profile-index); }
+                            }
+                            Text {
+                                text: "Duplicate";
+                                color: Theme.text;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle {
+                            width: 72px;
+                            height: 36px;
+                            border-radius: Theme.radius-input;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            background: del-touch.has-hover ? #1C2333 : transparent;
+                            del-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.delete-profile(root.selected-profile-index); }
+                            }
+                            Text {
+                                text: "Delete";
+                                color: Theme.text;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                // Column Headers
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text { width: 130px; text: "App"; color: Theme.muted; font-size: 13px; }
+                    Text { horizontal-stretch: 1; text: "Device"; color: Theme.muted; font-size: 13px; }
+                    Text { width: 64px; text: "Volume"; color: Theme.muted; font-size: 13px; }
+                    Text { width: 54px; text: "Muted"; color: Theme.muted; font-size: 13px; }
+                    Rectangle { width: 28px; }
+                }
+
+                // Rows
+                rsv := ScrollView {
+                    vertical-stretch: 1;
+                    horizontal-stretch: 1;
+                    content-width: rsv.visible-width;
+                    content-height: rlist.preferred-height;
+
+                    rlist := VerticalLayout {
+                        width: rsv.visible-width;
+                        spacing: 10px;
+                        alignment: start;
+
+                        for row[ridx] in root.rows: HorizontalLayout {
+                            height: 38px;
+                            spacing: 12px;
+
+                            Text {
+                                width: 130px;
+                                text: row.process-name;
+                                font-weight: 600;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            DeviceDropdown {
+                                horizontal-stretch: 1;
+                                items: root.active-device-names;
+                                current-index: row.device-index;
+                                selected(didx) => { root.row-device-changed(ridx, didx); }
+                            }
+
+                            Rectangle {
+                                width: 64px;
+                                height: 36px;
+                                background: Theme.input-bg;
+                                border-width: 1px;
+                                border-color: Theme.input-border;
+                                border-radius: 8px;
+
+                                LineEdit {
+                                    x: 4px;
+                                    width: parent.width - 8px;
+                                    height: parent.height;
+                                    text: row.volume;
+                                    input-type: number;
+                                    accepted(val) => {
+                                        root.row-volume-changed(ridx, val.to-float());
+                                    }
+                                    edited(val) => {
+                                        if (val != "") {
+                                            root.row-volume-changed(ridx, val.to-float());
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: 54px;
+                                height: 36px;
+                                border-radius: 8px;
+                                border-width: 1px;
+                                border-color: row.muted ? Theme.accent : Theme.input-border;
+                                background: row.muted ? Theme.nav-active-bg : transparent;
+
+                                mtouch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.row-toggle-mute(ridx, !row.muted); }
+                                }
+                                Text {
+                                    text: row.muted ? "Yes" : "No";
+                                    color: row.muted ? Theme.accent : Theme.text;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            Rectangle {
+                                width: 28px;
+                                height: 36px;
+                                border-radius: 8px;
+                                background: rm-touch.has-hover ? Theme.error-bg : transparent;
+                                rm-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.remove-row(ridx); }
+                                }
+                                Text {
+                                    text: "×";
+                                    font-size: 16px;
+                                    color: rm-touch.has-hover ? Theme.error-red : Theme.muted;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        if root.rows.length == 0: Text {
+                            text: "No app entries in this profile yet. Click 'Add row' to add one.";
+                            color: Theme.muted;
+                        }
+                    }
+                }
+
+                // Add row button
+                HorizontalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: 96px;
+                        height: 36px;
+                        border-radius: Theme.radius-input;
+                        border-width: 1px;
+                        border-color: Theme.input-border;
+                        background: add-touch.has-hover ? #1C2333 : transparent;
+
+                        add-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.add-row(); }
+                        }
+                        Text {
+                            text: "Add row";
+                            color: Theme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

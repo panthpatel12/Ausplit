@@ -1,0 +1,132 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-rtxaakyuqq4t
+
+import { Theme } from "../theme.slint";
+import { Badge } from "badge.slint";
+import { VolumeSlider } from "slider.slint";
+import { LevelMeter } from "level_meter.slint";
+import { DeviceDropdown } from "device_dropdown.slint";
+
+export struct AppCardData {
+    process-name: string,
+    display-name: string,
+    badge-label: string,
+    badge-kind: string,
+    volume: int,
+    muted: bool,
+    device-index: int,
+    peak: float,
+}
+
+export component AppCard inherits Rectangle {
+    in-out property <AppCardData> data;
+    in property <[string]> device-names: [];
+    in property <bool> show-meter: true;
+    in property <bool> compact: false;
+
+    callback volume-moved(string, float);
+    callback volume-released(string, float);
+    callback toggle-mute(string, bool);
+    callback device-selected(string, int);
+
+    background: Theme.card;
+    border-width: 1px;
+    border-color: Theme.border;
+    border-radius: Theme.radius-card;
+
+    VerticalLayout {
+        padding: Theme.card-padding;
+        spacing: root.compact ? 10px : 12px;
+
+        // Header: App Name + Badge
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: root.data.display-name;
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.text;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Badge {
+                label: root.data.badge-label;
+                kind: root.data.badge-kind;
+            }
+        }
+
+        // Slider + Volume Number + Mute Button
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: stretch;
+
+            VolumeSlider {
+                horizontal-stretch: 1;
+                value: root.data.volume;
+                muted: root.data.muted;
+                moved(v) => {
+                    root.data.volume = Math.round(v);
+                    root.volume-moved(root.data.process-name, v);
+                }
+                released(v) => {
+                    root.data.volume = Math.round(v);
+                    root.volume-released(root.data.process-name, v);
+                }
+            }
+
+            Text {
+                width: 28px;
+                text: root.data.volume;
+                font-size: Theme.font-base;
+                font-weight: 600;
+                color: Theme.text;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+
+            Rectangle {
+                width: 68px;
+                height: 32px;
+                border-radius: 8px;
+                background: root.data.muted ? Theme.nav-active-bg : (mute-touch.has-hover ? #1C2333 : transparent);
+                border-width: 1px;
+                border-color: root.data.muted ? Theme.accent : Theme.input-border;
+
+                animate background { duration: 150ms; }
+                animate border-color { duration: 150ms; }
+
+                mute-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.toggle-mute(root.data.process-name, !root.data.muted);
+                    }
+                }
+
+                Text {
+                    text: root.data.muted ? "Muted" : "Mute";
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: root.data.muted ? Theme.accent : Theme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Device Dropdown
+        DeviceDropdown {
+            items: root.device-names;
+            current-index: root.data.device-index;
+            selected(idx) => {
+                root.device-selected(root.data.process-name, idx);
+            }
+        }
+
+        // Peak Meter
+        if root.show-meter: LevelMeter {
+            level: root.data.peak;
+        }
+    }
+}

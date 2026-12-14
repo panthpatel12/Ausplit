@@ -1,0 +1,193 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-3k7gcmjc2ydm
+
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppCard, AppCardData } from "../components/app_card.slint";
+import { DeviceDropdown } from "../components/device_dropdown.slint";
+
+export component MixerPage inherits VerticalLayout {
+    in property <[AppCardData]> apps: [];
+    in property <[string]> active-device-names: [];
+    in property <[string]> profile-names: [];
+    in-out property <int> selected-profile-index: 0;
+    in-out property <string> search-text: "";
+    in property <bool> show-meters: true;
+
+    callback apply-profile(int);
+    callback open-save-profile-dialog();
+    callback search-changed(string);
+    callback volume-moved(string, float);
+    callback volume-released(string, float);
+    callback toggle-mute(string, bool);
+    callback device-selected(string, int);
+
+    spacing: 16px;
+
+    // Header bar
+    HorizontalLayout {
+        vertical-stretch: 0;
+        height: 40px;
+        alignment: space-between;
+
+        Text {
+            text: "Mixer";
+            font-size: Theme.font-title;
+            font-weight: 700;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+
+            DeviceDropdown {
+                width: 190px;
+                height: 38px;
+                prefix: "Profile: ";
+                items: root.profile-names;
+                current-index: root.selected-profile-index;
+                selected(idx) => { root.selected-profile-index = idx; }
+            }
+
+            Rectangle {
+                width: 72px;
+                height: 38px;
+                border-radius: Theme.radius-input;
+                background: Theme.accent;
+
+                apply-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.apply-profile(root.selected-profile-index); }
+                }
+                Text {
+                    text: "Apply";
+                    font-weight: 600;
+                    color: Theme.primary-text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                width: 174px;
+                height: 38px;
+                border-radius: Theme.radius-input;
+                border-width: 1px;
+                border-color: Theme.input-border;
+                background: save-touch.has-hover ? #151C2A : transparent;
+
+                animate background { duration: 150ms; }
+
+                save-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.open-save-profile-dialog(); }
+                }
+                Text {
+                    text: "Save current as profile";
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    // Search box
+    Rectangle {
+        vertical-stretch: 0;
+        height: 40px;
+        background: Theme.input-bg;
+        border-width: 1px;
+        border-color: Theme.input-border;
+        border-radius: Theme.radius-input;
+
+        LineEdit {
+            x: 10px;
+            width: parent.width - 20px;
+            height: parent.height;
+            text <=> root.search-text;
+            placeholder-text: "Search apps";
+            font-size: Theme.font-base;
+            edited(val) => { root.search-changed(val); }
+        }
+    }
+
+    // Empty state
+    if root.apps.length == 0: VerticalLayout {
+        vertical-stretch: 1;
+        Rectangle {
+            height: 120px;
+            background: Theme.card;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.radius-card;
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                Text {
+                    text: "No active audio apps";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Start playing audio in an app to route it or adjust its volume.";
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+    }
+
+    // 2-column grid of AppCards
+    if root.apps.length > 0: sv := ScrollView {
+        vertical-stretch: 1;
+        horizontal-stretch: 1;
+        content-width: sv.visible-width;
+        content-height: grid.preferred-height;
+
+        grid := VerticalLayout {
+            width: sv.visible-width;
+            spacing: Theme.card-gap;
+            alignment: start;
+
+            for row-idx in Math.floor((root.apps.length + 1) / 2): HorizontalLayout {
+                spacing: Theme.card-gap;
+
+                AppCard {
+                    horizontal-stretch: 1;
+                    data: root.apps[row-idx * 2];
+                    device-names: root.active-device-names;
+                    show-meter: root.show-meters;
+                    volume-moved(p, v) => { root.volume-moved(p, v); }
+                    volume-released(p, v) => { root.volume-released(p, v); }
+                    toggle-mute(p, m) => { root.toggle-mute(p, m); }
+                    device-selected(p, idx) => { root.device-selected(p, idx); }
+                }
+
+                if (row-idx * 2 + 1) < root.apps.length: AppCard {
+                    horizontal-stretch: 1;
+                    data: root.apps[row-idx * 2 + 1];
+                    device-names: root.active-device-names;
+                    show-meter: root.show-meters;
+                    volume-moved(p, v) => { root.volume-moved(p, v); }
+                    volume-released(p, v) => { root.volume-released(p, v); }
+                    toggle-mute(p, m) => { root.toggle-mute(p, m); }
+                    device-selected(p, idx) => { root.device-selected(p, idx); }
+                }
+
+                if (row-idx * 2 + 1) >= root.apps.length: Rectangle {
+                    horizontal-stretch: 1;
+                    background: transparent;
+                }
+            }
+        }
+    }
+}

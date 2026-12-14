@@ -1,0 +1,36 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-ntgytgr4zh3y
+
+import { Theme } from "../theme.slint";
+
+export component Badge inherits Rectangle {
+    in property <string> label;
+    // "bluetooth", "wired", "virtual", "default"
+    in property <string> kind: "wired";
+
+    height: 22px;
+    border-radius: Theme.radius-badge;
+    background: root.kind == "bluetooth" ? Theme.badge-bt-bg
+              : root.kind == "virtual"   ? Theme.badge-virtual-bg
+              : root.kind == "default"   ? Theme.nav-active-bg
+              : Theme.badge-wired-bg;
+
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        alignment: center;
+
+        Text {
+            text: root.label;
+            font-size: 12px;
+            font-weight: 500;
+            vertical-alignment: center;
+            color: root.kind == "bluetooth" ? Theme.badge-bt-text
+                 : root.kind == "virtual"   ? Theme.badge-virtual-text
+                 : root.kind == "default"   ? Theme.accent
+                 : Theme.badge-wired-text;
+        }
+    }
+}

@@ -1,0 +1,282 @@
+// Ausplit - Copyright (c) 2026 Panth Patel
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// https://github.com/panthpatel12/Ausplit
+// ausplit-canary: ausplit-65q86sf8r65s
+
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { DeviceDropdown } from "../components/device_dropdown.slint";
+import { Toggle } from "../components/toggle.slint";
+
+export struct RuleRowData {
+    id: string,
+    process-name: string,
+    device-index: int,
+    enabled: bool,
+}
+
+export component RulesPage inherits VerticalLayout {
+    in property <[RuleRowData]> rules: [];
+    in property <[string]> active-device-names: [];
+
+    callback open-add-rule();
+    callback rule-device-changed(string, int);
+    callback rule-toggled(string, bool);
+    callback rule-deleted(string);
+
+    spacing: 14px;
+
+    // Header
+    HorizontalLayout {
+        vertical-stretch: 0;
+        height: 40px;
+        alignment: space-between;
+
+        Text {
+            text: "Auto-Rules";
+            font-size: Theme.font-title;
+            font-weight: 700;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            width: 96px;
+            height: 38px;
+            border-radius: Theme.radius-input;
+            background: Theme.accent;
+
+            add-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open-add-rule(); }
+            }
+            Text {
+                text: "Add rule";
+                font-weight: 600;
+                color: Theme.primary-text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    Text {
+        text: "When an app starts playing sound, send it to the chosen device.";
+        color: Theme.muted;
+        font-size: Theme.font-base;
+    }
+
+    if root.rules.length == 0: VerticalLayout {
+        vertical-stretch: 1;
+        Rectangle {
+            height: 110px;
+            background: Theme.card;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.radius-card;
+
+            Text {
+                text: "No auto-rules configured yet. Click 'Add rule' to create one.";
+                color: Theme.muted;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+    }
+
+    if root.rules.length > 0: sv := ScrollView {
+        vertical-stretch: 1;
+        horizontal-stretch: 1;
+        content-width: sv.visible-width;
+        content-height: rlist.preferred-height;
+
+        rlist := VerticalLayout {
+            width: sv.visible-width;
+            spacing: 12px;
+            alignment: start;
+
+            for rule in root.rules: Rectangle {
+                height: 70px;
+                background: Theme.card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius-card;
+
+                HorizontalLayout {
+                    padding: Theme.card-padding;
+                    spacing: 16px;
+                    alignment: space-between;
+
+                    Text {
+                        width: 160px;
+                        text: rule.process-name;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    DeviceDropdown {
+                        horizontal-stretch: 1;
+                        items: root.active-device-names;
+                        current-index: rule.device-index;
+                        selected(didx) => { root.rule-device-changed(rule.id, didx); }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 14px;
+                        alignment: end;
+
+                        Rectangle {
+                            width: 40px;
+                            height: 38px;
+                            Toggle {
+                                y: 8px;
+                                checked: rule.enabled;
+                                toggled(en) => { root.rule-toggled(rule.id, en); }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 72px;
+                            height: 36px;
+                            border-radius: Theme.radius-input;
+                            border-width: 1px;
+                            border-color: Theme.input-border;
+                            background: del-touch.has-hover ? #1C2333 : transparent;
+
+                            del-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.rule-deleted(rule.id); }
+                            }
+                            Text {
+                                text: "Delete";
+                                color: Theme.text;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ausplit-canary: ausplit-2gpd9qhjyhgh
+export component AddRuleDialog inherits Rectangle {
+    in property <[string]> running-apps: [];
+    in property <[string]> active-device-names: [];
+    in-out property <string> process-text: "";
+    in-out property <int> selected-device-index: 0;
+    in-out property <int> selected-app-index: -1;
+
+    callback confirmed(string, int);
+    callback cancelled();
+
+    background: #00000099;
+
+    TouchArea {}
+
+    Rectangle {
+        width: 420px;
+        height: 280px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: Theme.radius-card;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+
+            Text {
+                text: "Add Auto-Rule";
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+
+            if root.running-apps.length > 0: DeviceDropdown {
+                placeholder: "Pick from running apps (optional)";
+                items: root.running-apps;
+                current-index: root.selected-app-index;
+                selected(idx) => {
+                    root.selected-app-index = idx;
+                    if (idx >= 0 && idx < root.running-apps.length) {
+                        root.process-text = root.running-apps[idx];
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 38px;
+                background: Theme.input-bg;
+                border-width: 1px;
+                border-color: Theme.input-border;
+                border-radius: Theme.radius-input;
+
+                LineEdit {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text <=> root.process-text;
+                    placeholder-text: "Or type process name (e.g. chrome.exe)";
+                    font-size: Theme.font-base;
+                }
+            }
+
+            DeviceDropdown {
+                items: root.active-device-names;
+                current-index: root.selected-device-index;
+                selected(idx) => { root.selected-device-index = idx; }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 10px;
+
+                Rectangle {
+                    width: 84px;
+                    height: 36px;
+                    border-radius: Theme.radius-input;
+                    border-width: 1px;
+                    border-color: Theme.input-border;
+                    background: cancel-touch.has-hover ? #1C2333 : transparent;
+                    cancel-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.cancelled(); }
+                    }
+                    Text {
+                        text: "Cancel";
+                        color: Theme.text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: 84px;
+                    height: 36px;
+                    border-radius: Theme.radius-input;
+                    background: Theme.accent;
+                    ok-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.confirmed(root.process-text, root.selected-device-index); }
+                    }
+                    Text {
+                        text: "Add";
+                        font-weight: 600;
+                        color: Theme.primary-text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
