@@ -53,11 +53,10 @@ Play music on a Bluetooth speaker while your game and voice chat stay on wired h
 ## Download and Install
 
 1. Go to the [Releases page](https://github.com/panthpatel12/Ausplit/releases).
-2. Download `Ausplit-v1.0.0-windows-x64.zip` and `Ausplit-v1.0.0-windows-x64.zip.sha256`.
-3. Verify the SHA-256 checksum in PowerShell:
+2. Download `Ausplit-v1.0.0-windows-x64.zip`.
+3. Verify the SHA-256 checksum in PowerShell and compare it with the SHA-256 shown on the Releases page:
    ```powershell
    Get-FileHash .\Ausplit-v1.0.0-windows-x64.zip -Algorithm SHA256
-   Get-Content .\Ausplit-v1.0.0-windows-x64.zip.sha256
    ```
 4. Extract the zip and run `Ausplit.exe` (no installer required).
 
