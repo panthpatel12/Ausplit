@@ -35,9 +35,11 @@ fn embed_windows_resources() {
     res.set("FileDescription", "Ausplit");
     res.set("InternalName", "Ausplit");
     res.set("OriginalFilename", "Ausplit.exe");
+    res.set("CompanyName", "Panth Patel");
+    res.set("LegalCopyright", "Copyright (c) 2026 Panth Patel");
+    res.set("Comments", "https://github.com/panthpatel12/Ausplit");
     res.set("FileVersion", pkg_ver);
     res.set("ProductVersion", pkg_ver);
-    res.set("LegalCopyright", "Copyright (c) 2026 Ausplit");
 
     if let Err(err) = res.compile() {
         println!("cargo:warning=winresource failed: {err}");

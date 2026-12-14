@@ -3,6 +3,7 @@ target/
 dist/
 ausplit-ui/target/
 ausplit-ui/dist/
+build-release.ps1
 *.exe
 *.pdb
 *.dll
