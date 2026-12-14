@@ -1,0 +1,36 @@
+# Ausplit - Copyright (c) 2026 Panth Patel
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# https://github.com/panthpatel12/Ausplit
+# ausplit-canary: ausplit-zdbz2rfqvyg5
+
+[package]
+name = "ausplit"
+version = "1.0.0"
+edition = "2021"
+authors = ["Panth Patel"]
+license = "PolyForm-Noncommercial-1.0.0"
+repository = "https://github.com/panthpatel12/Ausplit"
+readme = "README.md"
+keywords = ["windows", "audio", "wasapi", "routing", "mixer"]
+publish = false
+description = "Windows 11 per-application audio routing backend"
+
+[dependencies]
+crossbeam-channel = "0.5"
+env_logger = "0.11"
+log = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+windows = { version = "0.101", features = [
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
