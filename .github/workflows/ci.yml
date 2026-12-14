@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting (backend)
+        run: cargo fmt --all -- --check
+      - name: Check formatting (desktop)
+        working-directory: ausplit-ui
+        run: cargo fmt --all -- --check
+      - name: Clippy (backend)
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Clippy (desktop)
+        working-directory: ausplit-ui
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test (backend)
+        run: cargo test
+      - name: Test (desktop)
+        working-directory: ausplit-ui
+        run: cargo test
