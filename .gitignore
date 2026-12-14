@@ -1,0 +1,27 @@
+# Build & release artifacts
+target/
+dist/
+ausplit-ui/target/
+ausplit-ui/dist/
+*.exe
+*.pdb
+*.dll
+*.msi
+*.zip
+
+# Editor & OS files
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+
+# Logs & local runtime settings
+*.log
+ui-settings.json
+ui-settings.json.tmp
+ui-settings.json.bak
+config.json
+
+# Private provenance / canary mapping (never commit)
+provenance-private/

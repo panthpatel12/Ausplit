@@ -1,0 +1,18 @@
+Ausplit
+Copyright (c) 2026 Panth Patel (https://github.com/panthpatel12)
+
+Third-Party Inspirations & Attributions:
+
+1. EarTrumpet (https://github.com/File-New-Project/EarTrumpet)
+   Licensed under the MIT License (Copyright (c) File-New-Project).
+   Ausplit's Windows per-application audio routing approach (`src/audio/windows/routing.rs`)
+   was inspired by EarTrumpet's `AudioPolicyConfigService` / `IAudioPolicyConfigFactory`
+   research, including the documented WinRT activation class name, build-specific IIDs,
+   MMDevAPI render device path format, and 28-slot COM vtable method order.
+   No C# or C++ source code from EarTrumpet was copied verbatim into Ausplit; Ausplit's
+   Rust COM vtable wrapper and routing module were written independently.
+
+2. Slint (https://slint.dev)
+   The Ausplit desktop interface is built with Slint under the Slint Royalty-free
+   Desktop, Mobile and Web Applications License (and/or GPLv3 / commercial options
+   provided by SixtyFPS GmbH).
