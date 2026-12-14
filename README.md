@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Built%20with-Rust-orange?logo=rust" alt="Built with Rust" />
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue" alt="PolyForm Noncommercial 1.0.0" />
   <a href="https://github.com/panthpatel12/Ausplit/releases"><img src="https://img.shields.io/github/v/release/panthpatel12/Ausplit" alt="Latest Release" /></a>
-  <a href="https://slint.dev"><img src="https://slint.dev/assets/badge/made-with-slint-badge-dark.svg" alt="Made with Slint" height="20" /></a>
+  <a href="https://slint.dev"><img src="https://img.shields.io/badge/Made%20with-Slint-2379F4" alt="Made with Slint" /></a>
 </p>
 
 ---
@@ -28,13 +28,17 @@ Play music on a Bluetooth speaker while your game and voice chat stay on wired h
 
 ## Screenshots
 
-- [Live Setup](docs/screenshots/live-setup.png)
-- [Mixer](docs/screenshots/mixer.png)
-- [Devices](docs/screenshots/devices.png)
-- [Profiles](docs/screenshots/profiles.png)
-- [Auto-Rules](docs/screenshots/auto-rules.png)
-- [Settings](docs/screenshots/settings.png)
-- [Tray Mini-Mixer](docs/screenshots/mini-mixer.png)
+| Live Setup | Mixer |
+| --- | --- |
+| ![Live Setup](docs/screenshots/live-setup.png) | ![Mixer](docs/screenshots/mixer.png) |
+
+| Devices | Profiles |
+| --- | --- |
+| ![Devices](docs/screenshots/devices.png) | ![Profiles](docs/screenshots/profiles.png) |
+
+| Auto-Rules | Settings |
+| --- | --- |
+| ![Auto-Rules](docs/screenshots/auto-rules.png) | ![Settings](docs/screenshots/settings.png) |
 
 ## Features
 
